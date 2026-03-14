@@ -1,0 +1,16 @@
+services:
+  local-mac:
+    build: .
+    container_name: local-mac
+    ports:
+      - "5002:5002"
+    volumes:
+      - ./data:/app/data
+    environment:
+      # Optional: Set a fixed first octet for all generated MACs (e.g., A2, F6)
+      # If not set, randomly picks from locally-administered values (x2, x6, xA, xE)
+      - FIRST_OCTET=${FIRST_OCTET:-}
+      # Optional: Set the octet separator (default is :)
+      # Common alternatives: - or .
+      - OCTET_SEPARATOR=${OCTET_SEPARATOR:-:}
+    restart: unless-stopped

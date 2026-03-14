@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}local-mac - Generator{% endblock %}
+
+{% block content %}
+<div class="generator">
+    <h1>MAC Address Generator</h1>
+
+    <div class="mac-display">
+        <span id="mac-address">{{ mac }}</span>
+        <button id="copy-btn" class="icon-btn" title="Copy to clipboard" onclick="copyMac()">
+            <svg id="copy-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <svg id="check-icon" class="hidden" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+        </button>
+    </div>
+
+    <div class="note-section">
+        <input type="text" id="note-input" placeholder="Add a note (e.g., Proxmox VM 1)" maxlength="200">
+        <button id="save-note-btn" class="btn btn-secondary" onclick="saveNote()">Save Note</button>
+    </div>
+
+    <button id="generate-btn" class="btn btn-primary" onclick="generateNew()">Generate New</button>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentMac = "{{ mac }}";
+
+    function copyMac() {
+        navigator.clipboard.writeText(currentMac).then(() => {
+            document.getElementById("copy-icon").classList.add("hidden");
+            document.getElementById("check-icon").classList.remove("hidden");
+            setTimeout(() => {
+                document.getElementById("copy-icon").classList.remove("hidden");
+                document.getElementById("check-icon").classList.add("hidden");
+            }, 2000);
+        });
+    }
+
+    function saveNote() {
+        const note = document.getElementById("note-input").value.trim();
+        if (!note) return;
+
+        fetch("/api/save-note", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ mac: currentMac, note: note })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.error) {
+                alert("Error: " + data.error);
+            } else {
+                document.getElementById("save-note-btn").textContent = "Saved!";
+                setTimeout(() => {
+                    document.getElementById("save-note-btn").textContent = "Save Note";
+                }, 2000);
+            }
+        });
+    }
+
+    function generateNew() {
+        const note = document.getElementById("note-input").value.trim();
+        const url = note ? `/api/generate?note=${encodeURIComponent(note)}` : "/api/generate";
+
+        fetch(url)
+            .then(r => r.json())
+            .then(data => {
+                currentMac = data.mac;
+                document.getElementById("mac-address").textContent = data.mac;
+                document.getElementById("note-input").value = "";
+                // Reset copy icon
+                document.getElementById("copy-icon").classList.remove("hidden");
+                document.getElementById("check-icon").classList.add("hidden");
+            });
+    }
+</script>
+{% endblock %}
